@@ -27,6 +27,24 @@
     .three { left: 40%; top: 76%; font-size: 16px; animation-delay: -4s; }
     @keyframes drift { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
     @media (prefers-reduced-motion: reduce) { .fish { animation: none; } }
+    .chat { padding: clamp(16px, 4vw, 32px); text-align: left; }
+    .chat h2 { margin: 0 0 12px; font: 600 21px/1.3 Georgia, serif; }
+    .terminal { border: 1px solid #554f48; background: #262725; color: #f1e3bf; font: 14px/1.5 "Courier New", monospace; }
+    .history { height: 224px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-color: #88867b #262725; }
+    .history:focus-visible { outline: 2px solid #deae6b; outline-offset: -2px; }
+    .history ol { margin: 0; padding: 12px 14px; list-style: none; }
+    .history li + li { margin-top: 12px; }
+    .number { color: #efa5ad; font-weight: bold; }
+    .history time { margin-left: 10px; font-size: 12px; color: #c3beaa; }
+    .message { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chat form { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid #54534c; }
+    .prompt { color: #f1bd75; }
+    .chat input { width: 0; flex: 1; padding: 7px 3px; border: 0; background: transparent; color: #fff4d9; font: inherit; font-size: 16px; }
+    .chat input::placeholder { color: #c0bbaa; }
+    .chat button { padding: 7px 10px; border: 1px solid #8b8170; border-radius: 3px; background: #383a35; color: #ffdda1; font: inherit; cursor: pointer; }
+    .chat button:disabled { opacity: .6; cursor: wait; }
+    .feedback { margin: 8px 0 0; color: #594d41; font: 13px/1.4 system-ui, sans-serif; }
+    .feedback:empty { display: none; }
   </style>
 </head>
 <body>
@@ -52,6 +70,123 @@
         <span class="fish three">&gt;&lt;(o&gt;</span>
       </div>
     </figure>
+    <section class="chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">Общий чат</h2>
+      <div class="terminal">
+        <div id="history" class="history" tabindex="0" role="region" aria-label="История сообщений">
+          <ol id="messages"></ol>
+        </div>
+        <form id="compose">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="draft" aria-label="Текст сообщения" placeholder="Сообщение…" required>
+          <button id="send" type="submit">Отправить</button>
+        </form>
+      </div>
+      <p class="feedback" id="read-status" role="status"></p>
+      <button id="retry" type="button" hidden>Повторить загрузку</button>
+      <p class="feedback" id="send-status" role="status"></p>
+    </section>
   </main>
+  <script type="module">
+    const endpoint = "https://qqlvadatibeydqcdmfox.supabase.co/rest/v1/messages";
+    const headers = { apikey: "sb_publishable_p8OB9ZGqwYntpi3VNvJR6w_2ayyiRo6" };
+    const pageSize = 20;
+    const historyBox = document.querySelector("#history");
+    const list = document.querySelector("#messages");
+    const readStatus = document.querySelector("#read-status");
+    const sendStatus = document.querySelector("#send-status");
+    const retry = document.querySelector("#retry");
+    const draft = document.querySelector("#draft");
+    const send = document.querySelector("#send");
+    const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+      dateStyle: "medium", timeStyle: "short"
+    });
+    let offset = 0;
+    let loading = false;
+    let reachedEnd = false;
+
+    function atBottom() {
+      return historyBox.scrollHeight - historyBox.clientHeight - historyBox.scrollTop <= 2;
+    }
+
+    function renderRow(row, index) {
+      const item = document.createElement("li");
+      const number = document.createElement("span");
+      number.className = "number";
+      number.textContent = "#" + index;
+      const time = document.createElement("time");
+      const created = new Date(row.created_at);
+      if (row.created_at && Number.isFinite(created.getTime())) {
+        time.dateTime = created.toISOString();
+        time.textContent = dateFormat.format(created);
+      }
+      const message = document.createElement("p");
+      message.className = "message";
+      message.textContent = row.text;
+      item.append(number, time, message);
+      return item;
+    }
+
+    async function loadPage() {
+      if (loading) return;
+      loading = true;
+      retry.hidden = true;
+      if (!reachedEnd) readStatus.textContent = "Загрузка сообщений…";
+      const url = new URL(endpoint);
+      url.search = new URLSearchParams({
+        select: "id,created_at,text", order: "created_at.asc,id.asc",
+        limit: String(pageSize), offset: String(offset)
+      });
+      try {
+        const response = await fetch(url, { headers, cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const rows = await response.json();
+        const follow = reachedEnd && atBottom();
+        list.append(...rows.map((row, index) => renderRow(row, offset + index + 1)));
+        offset += rows.length;
+        reachedEnd = rows.length < pageSize;
+        if (follow && rows.length) historyBox.scrollTop = historyBox.scrollHeight;
+        readStatus.textContent = offset ? "" : "Здесь пока нет сообщений.";
+      } catch {
+        readStatus.textContent = "Не удалось загрузить сообщения.";
+        retry.hidden = false;
+      } finally {
+        loading = false;
+      }
+    }
+
+    historyBox.addEventListener("scroll", () => {
+      if (atBottom() && !reachedEnd && retry.hidden) loadPage();
+    });
+    retry.addEventListener("click", loadPage);
+
+    document.querySelector("#compose").addEventListener("submit", async event => {
+      event.preventDefault();
+      const text = draft.value.trim();
+      if (!text || send.disabled) return;
+      send.disabled = true;
+      sendStatus.textContent = "Отправка…";
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ text })
+        });
+        if (!response.ok) throw new Error();
+        if (draft.value.trim() === text) draft.value = "";
+        sendStatus.textContent = "Сообщение отправлено.";
+        if (reachedEnd) await loadPage();
+      } catch {
+        sendStatus.textContent = "Отправка не подтверждена. Проверь историю перед повтором.";
+      } finally {
+        send.disabled = false;
+      }
+    });
+
+    loadPage();
+    setInterval(() => {
+      if (!document.hidden && reachedEnd && retry.hidden && atBottom()) loadPage();
+    }, 10000);
+  </script>
 </body>
 </html>
