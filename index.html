@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f1df">
+  <title>Коты у пруда</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(16px, 5vw, 64px); min-height: 100svh; display: grid; place-items: center; background: #e8e2d2; color: #233d42; }
+    main { width: min(100%, 820px); overflow: hidden; background: #faf4e4; border: 1px solid #b8b3a2; box-shadow: 4px 6px 0 #d7d0bd; }
+    header { margin: 0 7%; padding: 18px 0; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #c8c0aa; font: 600 15px/1.4 system-ui, sans-serif; }
+    .seal { background: #a63f2f; padding: 1px 6px 3px; border-radius: 4px; color: #fff6e0; font-size: 20px; }
+    section { text-align: center; padding: clamp(32px, 6vw, 62px) 16px 12px; }
+    .jp { color: #964434; letter-spacing: .22em; margin: 0; }
+    h1 { margin: 12px 0; font: 500 clamp(34px, 7vw, 66px)/1.1 Georgia, serif; letter-spacing: -.045em; }
+    .welcome { margin: auto; max-width: 34ch; font: 17px/1.6 system-ui, sans-serif; }
+    figure { margin: 0; }
+    .bank { height: 145px; display: flex; align-items: flex-end; justify-content: center; gap: clamp(12px, 4vw, 40px); position: relative; isolation: isolate; }
+    .bank::before { content: ""; background: #e8a080; position: absolute; z-index: -1; width: 80px; height: 80px; border-radius: 50%; bottom: 36px; left: 56%; }
+    pre { margin: 0; font: 600 clamp(16px, 3vw, 25px)/1.2 "Courier New", monospace; }
+    .cat { padding-bottom: 3px; }
+    .pond { height: 148px; position: relative; overflow: hidden; color: #fff6dd; background: repeating-linear-gradient(0deg, transparent 0 26px, #ffffff15 26px 27px), #245763; border-top: 4px solid #183f47; }
+    .fish { position: absolute; font: bold clamp(17px, 3vw, 25px)/1 monospace; white-space: pre; animation: drift 5s ease-in-out infinite alternate; }
+    .one { left: 12%; top: 24%; }
+    .two { right: 14%; top: 48%; color: #ffc49a; animation-delay: -2s; }
+    .three { left: 40%; top: 76%; font-size: 16px; animation-delay: -4s; }
+    @keyframes drift { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+    @media (prefers-reduced-motion: reduce) { .fish { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span>Коты у пруда</span><span class="seal" lang="ja" aria-label="Кот по-японски">猫</span></header>
+    <section>
+      <p class="jp" lang="ja">いらっしゃいませ</p>
+      <h1>Добро пожаловать!</h1>
+      <p class="welcome">Присаживайся на берег. Моти и Юки уже высматривают рыбок.</p>
+    </section>
+    <figure role="img" aria-label="Два котика, Моти и Юки, сидят на берегу. За ними садится солнце, а в пруду плавают три рыбки из ASCII-символов.">
+      <div class="bank" aria-hidden="true">
+        <pre class="cat"> /\_/\
+( o.o )
+ /   \_)</pre>
+        <pre class="cat">  /\_/\
+ ( ^.^ )
+(_/   \</pre>
+      </div>
+      <div class="pond" aria-hidden="true">
+        <span class="fish one">&gt;&lt;(((o&gt;</span>
+        <span class="fish two">&lt;o)))&gt;&lt;</span>
+        <span class="fish three">&gt;&lt;(o&gt;</span>
+      </div>
+    </figure>
+  </main>
+</body>
+</html>
